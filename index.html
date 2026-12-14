@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wholesale pork demand index</title>
+<meta name="claude:search" content="An interactive wholesale pork demand index built from USDA weekly pork cutout primal values and volumes. Users pick the data source, frequency, base year and index formula, edit the primal inverse demand flexibilities, and read a Plotly line chart of belly, ham, loin, other pork and composite demand indices with a summary table and CSV export. A light gray dashboard with white cards in the style of a USDA market data tool.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:system-ui,sans-serif;background:#f5f5f5;color:#222;overflow-x:clip}
+.page{padding:12px 16px;min-height:100vh}
+h2{font-size:20px;margin:16px 0 2px}
+.src{color:#777;font-size:12px;margin:0 0 12px}
+.card{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+.toggle{width:100%;text-align:left;background:none;border:none;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#444}
+.panel{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;padding:0 14px 12px}
+.panel[hidden]{display:none}
+.lbl{font-size:11px;font-weight:600;color:#444;display:block;margin-bottom:3px}
+select,input[type=number]{font:inherit;font-size:12px;color:#222;background:#fff;border:1px solid #ccc;border-radius:4px;padding:6px 8px;min-height:32px;max-width:100%}
+input[type=number]{width:84px}
+.radios{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;min-height:32px;align-items:center}
+.radios label{display:flex;align-items:center;gap:3px;cursor:pointer}
+.radios label:has(input:disabled){color:#bbb;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:4px}
+.btns select{width:auto}
+button.b{font:inherit;font-size:12px;padding:5px 10px;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;color:#222;min-height:30px}
+button.b.on{background:#e8f0fe;border-color:#4a7cf7;color:#1a3fc7}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #4a7cf7;outline-offset:1px}
+.flexgrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.flexgrid small{display:block;font-size:10px;color:#999;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat{padding:6px 14px 10px;border-right:1px solid #eee}
+.stat:last-child{border-right:0}
+.stat .n{font-size:11px;font-weight:600;color:#444;display:flex;align-items:center;gap:6px}
+.stat .n i{width:12px;height:3px;border-radius:2px;display:inline-block;flex:none}
+.stat .v{font-size:22px;font-weight:600;color:#222;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .d{font-size:11px;color:#888}
+.stat .d.up{color:#1a7f37}.stat .d.dn{color:#b91c1c}
+.ctitle{font-size:13px;font-weight:600;color:#333;margin:0;padding:10px 14px 0}
+#chart{height:440px}
+.foot{font-size:11px;color:#888;padding:0 16px 4px;line-height:1.7}
+.foot .warn{color:#9a6700}
+.desc{border-top:1px solid #eee;margin:0 16px}
+.desc>button{background:none;border:none;padding:6px 0;font-size:11px;color:#888;cursor:pointer}
+.desc>div{font-size:12px;color:#555;padding-bottom:10px;line-height:1.6;max-width:900px}
+.desc>div[hidden]{display:none}
+.desc p{margin:0 0 8px}.desc ul{margin:0 0 8px;padding-left:18px}.desc li{margin-bottom:4px}
+.desc h4{font-size:12px;color:#333;margin:12px 0 4px}
+.desc .katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0;margin:6px 0 10px}
+.desc .katex{font-size:1.08em}
+.ftab{width:auto;margin:2px 0 10px}.ftab td,.ftab th{padding:2px 14px 2px 0;text-align:left;font-weight:400}
+.scroll{overflow-x:auto;padding:4px 14px 12px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:#888;font-weight:400;text-align:right;padding:3px 8px;border-bottom:1px solid #eee;white-space:nowrap}
+td{text-align:right;padding:3px 8px;border-bottom:1px solid #f3f3f3;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{font-weight:600}
+footer{text-align:center;padding:8px;color:#888;font-size:11px;line-height:1.7}
+footer a{color:#888}
+</style>
+</head>
+<body>
+<div class="page">
+<h2>USDA Wholesale Pork Demand Index</h2>
+<p class="src" id="src-line">Source: USDA AMS Livestock Mandatory Reporting, weekly and daily pork cutout primal values and volumes; flexibilities from Luke, Tonsor &amp; Brown (2024). Independent project, not affiliated with or endorsed by USDA.</p>
+
+<div class="card">
+  <button class="toggle" id="ftog" aria-expanded="true">▼ Filters</button>
+  <div class="panel" id="fpanel">
+    <div><span class="lbl">Data source</span>
+      <select id="src" style="width:280px">
+        <option value="comprehensive">Comprehensive sales, LM_PK680 (2019–)</option>
+        <option value="negotiated">Negotiated sales, LM_PK610 (2013–)</option>
+        <option value="daily_pm">Daily negotiated, afternoon, LM_PK602 (2013–)</option>
+      </select></div>
+    <div><span class="lbl">Frequency</span>
+      <div class="radios" id="freq">
+        <label><input type="radio" name="freq" value="D">Daily</label>
+        <label><input type="radio" name="freq" value="W">Weekly</label>
+        <label><input type="radio" name="freq" value="M" checked>Monthly</label>
+        <label><input type="radio" name="freq" value="Q">Quarterly</label>
+        <label><input type="radio" name="freq" value="A">Annual</label>
+      </div></div>
+    <div><span class="lbl">Unit</span>
+      <div class="radios" id="unit">
+        <label><input type="radio" name="unit" value="lvl" checked>Index</label>
+        <label title="Change from the previous period at the selected frequency"><input type="radio" name="unit" value="d">Period Δ</label>
+        <label title="Percent change from the previous period at the selected frequency"><input type="radio" name="unit" value="pd">Period %Δ</label>
+        <label><input type="radio" name="unit" value="mom">MoM Δ</label>
+        <label><input type="radio" name="unit" value="pmom">MoM %Δ</label>
+        <label><input type="radio" name="unit" value="yoy">YoY Δ</label>
+        <label><input type="radio" name="unit" value="pyoy">YoY %Δ</label>
+      </div></div>
+    <div><span class="lbl">Base year</span><select id="base" style="width:80px"></select></div>
+    <div><span class="lbl">Base comparison</span>
+      <select id="btype" style="width:210px">
+        <option value="season">Same period of base year</option>
+        <option value="fixed">Base-year average</option>
+      </select></div>
+    <div><span class="lbl">Start date</span>
+      <div class="btns"><select id="sm" style="width:100px"></select><select id="sy" style="width:80px"></select></div></div>
+    <div><span class="lbl">End date</span>
+      <div class="btns"><select id="em" style="width:100px"></select><select id="ey" style="width:80px"></select></div></div>
+    <div><span class="lbl">Outliers</span>
+      <div class="btns"><button class="b" id="outl" aria-pressed="false">Remove outliers (&gt;3σ)</button></div></div>
+    <div><span class="lbl">Index formula</span>
+      <select id="meth" style="width:310px">
+        <option value="lin">Quantity-based, linear (McKendree et al. eq. 1)</option>
+        <option value="log">Quantity-based, constant elasticity</option>
+        <option value="price">Price-based, using flexibility directly</option>
+      </select></div>
+    <div><span class="lbl">Adjustments</span>
+      <div class="btns"><button class="b on" id="defl" aria-pressed="true">Deflate by CPI</button><button class="b on" id="pc" aria-pressed="true">Per capita</button></div></div>
+    <div><span class="lbl">Color palette</span>
+      <div class="btns" id="pal">
+        <button class="b on" data-p="default">Default</button><button class="b" data-p="colorblind">Colorblind</button><button class="b" data-p="monochrome">Monochrome</button>
+      </div></div>
+    <div><span class="lbl">Data</span>
+      <div class="btns"><button class="b" id="dl">Download CSV</button><button class="b" id="copy">Copy CSV</button></div></div>
+    <div style="flex-basis:100%"><span class="lbl">Own-quantity flexibilities (f)</span>
+      <div class="flexgrid" id="flex"></div></div>
+  </div>
+</div>
+
+<div class="card"><p class="ctitle" id="stitle">Latest period</p><div class="stats" id="stats"></div></div>
+
+<div class="card">
+  <p class="ctitle" id="ctitle">Pork demand index</p>
+  <div id="chart" role="img" aria-label="Line chart of pork demand indices over time"></div>
+  <div class="foot" id="note"></div>
+  <div class="desc">
+    <button data-t="cdesc">▶ Chart description</button>
+    <div id="cdesc" hidden>
+      <p>Each line is a demand index: 100 means the same demand as the base period. Above 100, more product cleared at a given price than in the base period, so demand shifted out; below 100, demand shifted in. The thick line is the composite of the four primal groups.</p>
+      <p><b>Same period of base year</b> compares each week, month or quarter with the same period of the base year, which removes most belly and ham seasonality. <b>Base-year average</b> uses one base point for the whole series, as McKendree et al. do, so seasonal swings remain. The formulas are in Notes at the bottom of the page.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <p class="ctitle" id="ttitle">Latest periods</p>
+  <div class="scroll"><table id="tbl"></table></div>
+</div>
+
+<div class="card">
+  <div class="desc" style="border-top:0">
+    <button data-t="mdesc">▶ Notes</button>
+    <div id="mdesc" hidden>
+      <h4>Index calculation</h4>
+      <p>Following McKendree, Tonsor, Schroeder &amp; Hendricks (2020, eq. 1), the quantity-based index for primal group \(i\) is actual quantity divided by the quantity expected had demand not changed since the base period \(b\):</p>
+      \[ I_{i,t} \;=\; \frac{Q_{i,t}}{Q^{e}_{i,t}} \times 100 \;=\; \frac{Q_{i,t}}{Q_{i,b} + Q_{i,b}\left[\dfrac{P_{i,t} - P_{i,b}}{P_{i,b}}\right]\eta_i} \times 100, \qquad \eta_i = \frac{1}{f_i} \]
+      <p>\(f_i\) is the own-quantity flexibility from Luke et al. (2024), Table 3. Its reciprocal is a lower bound on the absolute own-price elasticity, \(|\varepsilon_i| \ge |1/f_i|\) (Houck 1965), so \(\eta_i = 1/f_i\) is the least elastic response consistent with the estimate.</p>
+      <table class="ftab"><thead><tr><th>Primal group</th><th>\(f_i\)</th><th>\(\eta_i = 1/f_i\)</th></tr></thead><tbody>
+        <tr><td>Belly</td><td>−0.881</td><td>−1.135</td></tr>
+        <tr><td>Ham</td><td>−0.966</td><td>−1.035</td></tr>
+        <tr><td>Loin</td><td>−1.023</td><td>−0.978</td></tr>
+        <tr><td>Other pork (butt, picnic, rib)</td><td>−0.923</td><td>−1.083</td></tr>
+      </tbody></table>
+      <p>The linear expected quantity reaches zero once price is more than \(1/|\eta_i|\) (about 88–102%) above base, which happens to bellies. Beyond that point the index is still computed: a negative expected quantity gives a negative index, and values near zero give extreme ones. Two alternatives are offered:</p>
+      <p><b>Constant elasticity</b>, defined for any price:</p>
+      \[ Q^{e}_{i,t} = Q_{i,b}\left(\frac{P_{i,t}}{P_{i,b}}\right)^{\eta_i} \]
+      <p><b>Price-based</b>, using the flexibility as estimated (Bekkerman, Brester &amp; Tonsor 2019 find price-based indices more volatile):</p>
+      \[ I_{i,t} = \frac{P_{i,t}}{P_{i,b}\left[1 + f_i\,\dfrac{Q_{i,t} - Q_{i,b}}{Q_{i,b}}\right]} \times 100 \]
+      <p><b>Composite</b>, weighted by base-year expenditure shares. This is a summary built for this tool, not an estimate from either paper:</p>
+      \[ I^{C}_{t} = \sum_{i} w_i\, I_{i,t}, \qquad w_i = \frac{P_{i,b}\,Q_{i,b}}{\sum_j P_{j,b}\,Q_{j,b}} \]
+
+      <h4>Data</h4>
+      <ul>
+        <li><b>Sources:</b> weekly comprehensive (LM_PK680) and negotiated (LM_PK610) reports, and the daily negotiated afternoon report (LM_PK602), all USDA AMS Livestock Mandatory Reporting, FOB plant. The morning report (LM_PK601) is not included: it is not published through the datamart or the MyMarketNews API, and it is a partial-day snapshot of the trades the afternoon report covers.</li>
+        <li><b>Prices (\(P\)):</b> weighted-average primal values ($/cwt) from the selected report. Optionally deflated by CPI-U (FRED CPIAUCSL) to base-year dollars.</li>
+        <li><b>Quantities (\(Q\)):</b> pounds of each primal sold in the same report. The daily reports publish no primal volumes, so a day's volume is the sum of pounds over the cuts in that primal's section; over a week this is about 95% of the weekly report's primal volume. Days with no trades for some primal are dropped. Pounds are divided by U.S. resident population (FRED POPTHM) when per capita is on. \(Q\) is averaged within each period (per week, or per trading day for daily sources), so values compare across frequencies.</li>
+        <li><b>Other pork</b> = butt + picnic + rib, the grouping Luke et al. estimate: pounds summed, price volume-weighted.</li>
+        <li><b>Aggregation:</b> there are no USDA monthly or annual primal reports, so weekly, monthly, quarterly and annual values are built from the weekly or daily reports: prices are volume-weighted averages, quantities are period means. Daily data is grouped into weeks ending Friday. With daily data and <i>Same period of base year</i>, each day is compared with the same week of the base year.</li>
+      </ul>
+
+      <h4>Caveats</h4>
+      <ul>
+        <li>Luke et al. estimated flexibilities from monthly per-capita disappearance, Jan 2011–Aug 2023. LMR sales volume includes product sold for export and excludes unreported product, so this index measures demand for reported wholesale sales, domestic and export together.</li>
+        <li>Negotiated volumes are 16–45% of comprehensive volume depending on primal, and that share changes over time. Use the negotiated series for its longer history, not as an equivalent quantity measure.</li>
+        <li>Flexibilities are point estimates at sample means; results far from those means, such as the 2021 belly price spike, depend on the functional form.</li>
+        <li>2020 includes COVID-19 plant disruptions. Luke et al. add a COVID intercept shifter; the loin coefficient is significant.</li>
+      </ul>
+
+      <h4>References</h4>
+      <ul>
+        <li>Bekkerman, A., Brester, G.W., Tonsor, G.T. (2019). An alternative approach to measuring demand changes in meat markets. <i>Food Policy</i> 83, 217–226.</li>
+        <li>Houck, J.P. (1965). The relationship of direct price flexibilities to direct price elasticities. <i>Journal of Farm Economics</i> 47(3), 789–792.</li>
+        <li>Luke, J.R., Tonsor, G.T., Brown, D.S. (2024). Wholesale pork demand: Understanding primal-level heterogeneity. <i>Journal of Commodity Markets</i> 34, 100402.</li>
+        <li>McKendree, M.G.S., Tonsor, G.T., Schroeder, T.C., Hendricks, N.P. (2020). Impacts of retail and export demand on United States cattle producers. <i>American Journal of Agricultural Economics</i> 102(3), 866–883.</li>
+        <li>USDA AMS Livestock Mandatory Reporting datamart, reports 2680 (LM_PK680), 2500 (LM_PK610) and 2498 (LM_PK602).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer><div id="built"></div><a href="https://github.com/ezra-butcher/pork-demand-viz" target="_blank" rel="noopener">View on GitHub</a></footer>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const LUKE={belly:-0.881,ham:-0.966,loin:-1.023,other:-0.923};
+const PAL={
+ default:['#636EFA','#EF553B','#00CC96','#AB63FA','#FFA15A'],
+ colorblind:['#000000','#0072B2','#E69F00','#009E73','#CC79A7'],
+ monochrome:['#111111','#444444','#777777','#aaaaaa','#cccccc']};
+const G=[{k:'comp',n:'Composite'},{k:'belly',n:'Belly'},{k:'ham',n:'Ham'},{k:'loin',n:'Loin'},{k:'other',n:'Other pork'}];
+const PG=G.slice(1);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,R=null,flex={...LUKE},pal='default',defl=true,pc=true,outl=false,want={};
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const freq=()=>document.querySelector('input[name=freq]:checked').value;
+const isDaily=()=>!!D&&D.daily.includes($('src').value);
+const unit=()=>document.querySelector('input[name=unit]:checked').value;
+const UNIT={lvl:{n:'Index',ax:null},d:{n:'Period Δ',ax:'pts'},pd:{n:'Period %Δ',ax:'%'},mom:{n:'MoM Δ',ax:'pts'},pmom:{n:'MoM %Δ',ax:'%'},yoy:{n:'YoY Δ',ax:'pts'},pyoy:{n:'YoY %Δ',ax:'%'}};
+try{const s=JSON.parse(localStorage.getItem('pdi-state')||'null');if(s){want=s;if(s.flex)flex={...LUKE,...s.flex};if(s.pal&&PAL[s.pal])pal=s.pal;if(s.defl!=null)defl=s.defl;if(s.pc!=null)pc=s.pc;if(s.outl!=null)outl=s.outl;
+ for(const k of['btype','meth'])if(s[k])$(k).value=s[k];for(const k of['freq','unit'])if(s[k]){const r=document.querySelector(`input[name=${k}][value="${s[k]}"]`);if(r)r.checked=true}}}catch(e){}
+function save(){try{localStorage.setItem('pdi-state',JSON.stringify({src:$('src').value,freq:freq(),unit:unit(),base:$('base').value,btype:$('btype').value,meth:$('meth').value,defl,pc,outl,flex,pal,start:ym('s'),end:ym('e')}))}catch(e){}}
+const color=k=>PAL[pal][G.findIndex(g=>g.k===k)];
+
+const isoWeek=d=>{const t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
+function lookup(map,ym){if(map[ym]!=null)return map[ym];const ks=Object.keys(map).sort();let v=map[ks[0]];for(const k of ks){if(k<=ym)v=map[k];else break}return v}
+
+function weekly(){
+ const rows=D.sources[$('src').value],by=$('base').value;
+ const cb=Object.keys(D.cpi).filter(k=>k.startsWith(by)).map(k=>D.cpi[k]),cbase=cb.reduce((a,b)=>a+b,0)/cb.length;
+ return rows.map(r=>{
+  const [ds,,pl,pb,pp,pr,ph,pbe,ql,qb,qp,qr,qh,qbe]=r;
+  const ym=ds.slice(0,7),cpi=defl?lookup(D.cpi,ym)/cbase:1,pop=pc?lookup(D.pop,ym)*1000:1;
+  const oth=qb+qp+qr;
+  const P={belly:pbe/cpi,ham:ph/cpi,loin:pl/cpi,other:(pb*qb+pp*qp+pr*qr)/oth/cpi};
+  const lb={belly:qbe,ham:qh,loin:ql,other:oth};
+  const Q={};for(const g in lb)Q[g]=lb[g]/pop;
+  const d=new Date(ds+'T00:00:00Z'),y=d.getUTCFullYear(),m=d.getUTCMonth()+1;
+  const dow=d.getUTCDay(),we=new Date(d.getTime()+((5-dow+7)%7)*864e5).toISOString().slice(0,10);
+  return {ds,we,y,P,Q,lb,M:`${y}-${String(m).padStart(2,'0')}`,Qt:`${y} Q${Math.ceil(m/3)}`,wk:Math.min(isoWeek(d),52),m,q:Math.ceil(m/3)};
+ });
+}
+function agg(ws){const o={P:{},Q:{},n:ws.length};for(const g of PG.map(x=>x.k)){let pv=0,l=0,q=0;for(const w of ws){pv+=w.P[g]*w.lb[g];l+=w.lb[g];q+=w.Q[g]}o.P[g]=pv/l;o.Q[g]=q/ws.length}return o}
+
+function compute(){
+ const W=weekly(),f=freq(),by=+$('base').value,bt=$('btype').value,meth=$('meth').value;
+ const dly=isDaily(),pkey=w=>f==='D'?w.ds:f==='W'?(dly?w.we:w.ds):f==='M'?w.M:f==='Q'?w.Qt:String(w.y);
+ const skey=w=>f==='W'||f==='D'?'w'+w.wk:f==='M'?'m'+w.m:f==='Q'?'q'+w.q:'a';
+ const groups=new Map();for(const w of W){const k=pkey(w);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(w)}
+ const baseW=W.filter(w=>w.y===by),bAll=agg(baseW),bS={};
+ if(bt==='season'){const sm=new Map();for(const w of baseW){const k=skey(w);if(!sm.has(k))sm.set(k,[]);sm.get(k).push(w)}for(const[k,v]of sm)bS[k]=agg(v)}
+ let tot=0;const wt={};for(const g of PG){wt[g.k]=bAll.P[g.k]*bAll.Q[g.k];tot+=wt[g.k]}for(const g in wt)wt[g]/=tot;
+ const rows=[...groups].map(([k,ws])=>{
+  const a=agg(ws),b=(bt==='season'&&bS[skey(ws[0])])||bAll,I={};
+  const np=[];
+  for(const g of PG.map(x=>x.k)){
+   const fl=flex[g],eta=1/fl,pr=a.P[g]/b.P[g],qr=a.Q[g]/b.Q[g];let v=null;
+   if(meth==='lin'){const e=1+eta*(pr-1);if(e<=0)np.push(g);v=qr/e*100}
+   else if(meth==='log'){v=qr/Math.pow(pr,eta)*100}
+   else{const e=1+fl*(qr-1);if(e<=0)np.push(g);v=pr/e*100}
+   I[g]=isFinite(v)?v:null;
+  }
+  I.comp=PG.every(g=>I[g.k]!=null)?PG.reduce((s,g)=>s+wt[g.k]*I[g.k],0):null;
+  return {k,np,x:f==='D'?ws[0].ds:f==='W'?(dly?ws[0].we:ws[0].ds):ws[0].ds.slice(0,8)+'01',y:ws[0].y,n:ws.length,a,I,s:skey(ws[0])};
+ });
+ return {rows,wt,f,by,bt,meth};
+}
+
+const fmt=v=>v==null||!isFinite(v)?'–':v.toFixed(1);
+const lab=r=>R.f==='W'||R.f==='D'?r.k:R.f==='M'?new Date(r.k+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'}):r.k;
+const methName={lin:'linear quantity-based',log:'constant-elasticity quantity-based',price:'price-based'};
+const per={D:'day',W:'week',M:'month',Q:'quarter',A:'year'};
+
+// Change units. Lags are found by calendar: weekly by date (7, 28 or 364 days back, ±3 days
+// for holiday-shifted report dates), other frequencies by period key. MoM needs weekly or monthly data.
+function transform(rows,f,u){
+ const out=rows.map(r=>({...r,L:r.I}));const ix=new Map(out.map((r,i)=>[r,i]));
+ if(u==='lvl')return out;
+ const kind=u.replace(/^p/,''),pct=u.startsWith('p');
+ let lag;
+ if(f==='D'&&kind==='d'){lag=r=>out[ix.get(r)-1]||null}
+ else if(f==='W'||f==='D'){
+  const day=r=>Math.round(Date.parse(r.x+'T00:00:00Z')/864e5),byDay=new Map(out.map(r=>[day(r),r]));
+  const back={d:7,mom:28,yoy:364}[kind];
+  lag=r=>{const t=day(r)-back;for(const o of[0,-1,1,-2,2,-3,3])if(byDay.has(t+o))return byDay.get(t+o);return null};
+ }else{
+  const byKey=new Map(out.map(r=>[r.k,r]));
+  const step={M:{d:1,mom:1,yoy:12},Q:{d:1,yoy:4},A:{d:1,yoy:1}}[f][kind];
+  lag=r=>{if(!step)return null;let k;
+   if(f==='M'){const [y,m]=r.k.split('-').map(Number),t=y*12+m-1-step;k=`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`}
+   else if(f==='Q'){const y=+r.k.slice(0,4),q=+r.k.slice(-1),t=y*4+q-1-step;k=`${Math.floor(t/4)} Q${t%4+1}`}
+   else k=String(+r.k-step);
+   return byKey.get(k)||null};
+ }
+ for(const r of out){const p=lag(r),I={};
+  for(const g of G){const a=r.L[g.k],b=p?p.L[g.k]:null;
+   I[g.k]=a==null||b==null?null:pct?(b===0?null:(a/b-1)*100):a-b}
+  r.I=I}
+ return out;
+}
+const ym=p=>`${$(p+'y').value}-${String($(p+'m').value).padStart(2,'0')}`;
+// Date range, then per-series 3σ mask over the visible range (as cold-storage-viz's remove_outliers)
+function view(){
+ const a=ym('s'),b=ym('e'),rows=R.rows.filter(r=>r.x.slice(0,7)>=a&&r.x.slice(0,7)<=b).map(r=>({...r,I:{...r.I}}));
+ let hidden=0;const undef=rows.reduce((s,r)=>s+r.np.length,0);
+ if(outl)for(const g of G){const v=rows.map(r=>r.I[g.k]).filter(x=>x!=null);if(v.length<3)continue;
+  const m=v.reduce((s,x)=>s+x,0)/v.length,sd=Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/(v.length-1));
+  for(const r of rows)if(r.I[g.k]!=null&&Math.abs(r.I[g.k]-m)>3*sd){r.I[g.k]=null;hidden++}}
+ return {rows,hidden,undef};
+}
+function render(){
+ R=compute();R.u=unit();R.rows=transform(R.rows,R.f,R.u);const V=view();R.view=V.rows;save();
+ if(!R.view.length){$('stats').innerHTML='';$('stitle').textContent='No periods in the selected date range';$('tbl').innerHTML='';$('note').textContent='Widen the start and end dates.';Plotly.react('chart',[],{plot_bgcolor:'#fff',paper_bgcolor:'#fff',xaxis:{visible:false},yaxis:{visible:false},annotations:[{text:'No periods in the selected date range',showarrow:false,font:{size:12,color:'#888'}}]});return}
+ const rows=R.view,last=rows[rows.length-1],ago=R.f==='D'?(()=>{const t=Date.parse(last.x)-364*864e5;let b=null,bd=4*864e5;for(const r of rows){const d=Math.abs(Date.parse(r.x)-t);if(d<bd){bd=d;b=r}}return b})():rows.find(r=>r.y===last.y-1&&r.s===last.s)||null;
+ const dl0=isDaily(),full=(dl0?{D:1,W:5,M:19,Q:60,A:245}:{W:1,M:4,Q:12,A:50})[R.f],part=last.n<full?` (partial, ${last.n} ${dl0?'trading day':'week'}${last.n>1?'s':''})`:'';
+ $('stats').innerHTML=G.map(g=>{const v=last.L[g.k],o=ago?ago.L[g.k]:null,dl=v!=null&&o!=null?v-o:null;
+  return `<div class="stat"><span class="n"><i style="background:${color(g.k)}"></i>${g.n}</span><div class="v">${fmt(v)}</div><span class="d ${dl==null?'':dl>=0?'up':'dn'}">${dl==null?'no year-ago value':(dl>=0?'+':'−')+Math.abs(dl).toFixed(1)+' pts vs a year earlier'}</span></div>`}).join('');
+ $('stitle').textContent=`Latest period: ${lab(last)}${part}${ago?`, compared with ${lab(ago)}`:''}`;
+ const un=R.u==='lvl'?'':` — ${UNIT[R.u].n}${UNIT[R.u].ax==='pts'?' (index points)':''}`;
+ $('ttitle').textContent=`Latest periods${un}`;
+ $('ctitle').textContent=`Pork demand index${un} — ${methName[R.meth]}, ${R.by} = 100${R.bt==='season'?` (each ${per[R.f]} vs the same ${R.f==='D'?'week':per[R.f]} of ${R.by})`:''}`;
+ const oh=outl?`${V.hidden} outlier value${V.hidden===1?'':'s'} (more than 3σ from the series mean in this date range) hidden. `:'';
+ const bn=V.undef;
+ $('note').innerHTML=(bn?`<span class="warn">${bn} primal-period value${bn>1?'s have':' has'} a zero or negative implied ${R.meth==='price'?'price':'quantity'}, so the index there is negative or extreme. The linear form breaks down when a series moves far from base; the constant-elasticity formula avoids this.</span><br>`:'')+
+  oh+`Composite weights (base-year expenditure shares): ${PG.map(g=>`${g.n} ${(R.wt[g.k]*100).toFixed(0)}%`).join(', ')}. ${defl?`Real prices in ${R.by} dollars.`:'Nominal prices (CPI deflation off).'}`;
+ table();chart();
+}
+
+function table(){
+ const rs=R.view.slice(-13).reverse(),u=defl?` (${R.by} $)`:'';
+ $('tbl').innerHTML=`<thead><tr><th>Period</th>${G.map(g=>`<th>${g.n}</th>`).join('')}<th>Belly $/cwt${u}</th><th>Ham $/cwt${u}</th><th>Loin $/cwt${u}</th></tr></thead><tbody>`+
+  rs.map(r=>`<tr><td>${esc(lab(r))}</td>${G.map(g=>`<td>${fmt(r.I[g.k])}</td>`).join('')}<td>${fmt(r.a.P.belly)}</td><td>${fmt(r.a.P.ham)}</td><td>${fmt(r.a.P.loin)}</td></tr>`).join('')+'</tbody>';
+}
+
+function chart(){
+ const x=R.view.map(r=>r.x),hf=R.f==='W'||R.f==='D'?'%b %d, %Y':R.f==='M'?'%b %Y':R.f==='Q'?'%Y Q%q':'%Y';
+ const traces=G.map(g=>({type:'scatter',mode:'lines',name:g.n,x,y:R.view.map(r=>r.I[g.k]),connectgaps:false,
+  line:{color:color(g.k),width:g.k==='comp'?3:1.6},hovertemplate:`${g.n}: %{y:${R.u==='lvl'?'.1f':'+.1f'}}${UNIT[R.u].ax==='%'?'%':UNIT[R.u].ax==='pts'?' pts':''}<extra></extra>`}));
+ const ref=R.u==='lvl'?100:0;
+ Plotly.react('chart',traces,{
+  margin:{l:60,r:20,t:16,b:70},plot_bgcolor:'#fff',paper_bgcolor:'#fff',hovermode:'x unified',
+  font:{family:'system-ui, sans-serif',size:12},
+  legend:{orientation:'h',y:-0.16,font:{size:11}},
+  xaxis:{showgrid:true,gridcolor:'#eee',hoverformat:hf},
+  yaxis:{showgrid:true,gridcolor:'#eee',title:{text:R.u==='lvl'?`Index (${R.by} = 100)`:UNIT[R.u].ax==='%'?`${UNIT[R.u].n} (%)`:`${UNIT[R.u].n} (index points)`},zeroline:false},
+  shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:ref,y1:ref,line:{color:'#999',width:1,dash:'dash'}}]
+ },{responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']});
+}
+
+function csv(){
+ const hd=['period',...G.map(g=>(R.u==='lvl'?'index_':R.u+'_')+g.k),...PG.map(g=>'price_'+g.k),...PG.map(g=>'qty_'+g.k)];
+ return [hd.join(',')].concat(R.view.map(r=>[r.k,...G.map(g=>r.I[g.k]==null?'':r.I[g.k].toFixed(3)),...PG.map(g=>r.a.P[g.k].toFixed(4)),...PG.map(g=>r.a.Q[g.k].toPrecision(6))].join(','))).join('\n');
+}
+
+function flexUI(){$('flex').innerHTML=PG.map(g=>`<label><span class="lbl">${g.n}</span><input type="number" step="0.001" max="-0.01" id="f-${g.k}" value="${flex[g.k]}"><small>η = ${(1/flex[g.k]).toFixed(3)}${flex[g.k]===LUKE[g.k]?'':' · edited'}</small></label>`).join('')+`<button class="b" id="reset" style="margin-bottom:16px">Reset</button>`}
+function baseOptions(){
+ const rows=D.sources[$('src').value],cnt={};for(const r of rows){const y=r[0].slice(0,4);cnt[y]=(cnt[y]||0)+1}
+ const ys=Object.keys(cnt).filter(y=>cnt[y]>=(D.daily.includes($('src').value)?240:48)).sort(),cur=want.base||$('base').value;want.base=null;
+ $('base').innerHTML=ys.map(y=>`<option>${y}</option>`).join('');
+ $('base').value=ys.includes(cur)?cur:(ys.includes('2022')?'2022':ys[0]);
+}
+function dateOptions(){
+ const rows=D.sources[$('src').value],lo=rows[0][0].slice(0,7),hi=rows.at(-1)[0].slice(0,7);
+ const y0=+lo.slice(0,4),y1=+hi.slice(0,4),ys=[];for(let y=y1;y>=y0;y--)ys.push(y);
+ const mo=MON.map((m,i)=>`<option value="${i+1}">${m}</option>`).join(''),yo=ys.map(y=>`<option>${y}</option>`).join('');
+ const cs=want.start||(R?ym('s'):lo),ce=want.end||(R?ym('e'):hi);want.start=want.end=null;
+ const clamp=v=>v<lo?lo:v>hi?hi:v,s=clamp(cs),e=clamp(ce);
+ for(const p of['s','e']){$(p+'m').innerHTML=mo;$(p+'y').innerHTML=yo}
+ $('sy').value=s.slice(0,4);$('sm').value=+s.slice(5);$('ey').value=e.slice(0,4);$('em').value=+e.slice(5);
+}
+function btnState(){$('outl').classList.toggle('on',outl);$('outl').setAttribute('aria-pressed',outl);$('defl').classList.toggle('on',defl);$('defl').setAttribute('aria-pressed',defl);$('pc').classList.toggle('on',pc);$('pc').setAttribute('aria-pressed',pc);
+ for(const b of $('pal').children)b.classList.toggle('on',b.dataset.p===pal)}
+
+$('ftog').addEventListener('click',()=>{const p=$('fpanel'),open=p.hidden;p.hidden=!open;$('ftog').textContent=(open?'▼':'▶')+' Filters';$('ftog').setAttribute('aria-expanded',open)});
+for(const b of document.querySelectorAll('.desc>button'))b.addEventListener('click',()=>{const t=$(b.dataset.t),open=t.hidden;t.hidden=!open;b.textContent=(open?'▼ ':'▶ ')+b.textContent.slice(2)});
+for(const id of['btype','meth','base','sm','sy','em','ey'])$(id).addEventListener('change',render);
+function freqState(){const dly=isDaily(),i=document.querySelector('input[name=freq][value=D]');i.disabled=!dly;i.parentElement.title=dly?'':'Needs a daily data source';
+ if(!dly&&freq()==='D')document.querySelector('input[name=freq][value=W]').checked=true}
+function unitState(){const f=freq(),off=f==='Q'||f==='A';
+ for(const v of['mom','pmom']){const i=document.querySelector(`input[name=unit][value=${v}]`);i.disabled=off;i.parentElement.title=off?'Needs weekly or monthly frequency':''}
+ const u=unit();if(off&&(u==='mom'||u==='pmom'))document.querySelector(`input[name=unit][value=${u==='mom'?'d':'pd'}]`).checked=true}
+$('freq').addEventListener('change',()=>{unitState();render()});
+$('unit').addEventListener('change',render);
+$('src').addEventListener('change',()=>{baseOptions();dateOptions();freqState();unitState();render()});
+$('outl').addEventListener('click',()=>{outl=!outl;btnState();render()});
+$('defl').addEventListener('click',()=>{defl=!defl;btnState();render()});
+$('pc').addEventListener('click',()=>{pc=!pc;btnState();render()});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pal=b.dataset.p;btnState();render()});
+$('flex').addEventListener('change',e=>{const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)&&v<0)flex[k]=v;flexUI();render()});
+$('flex').addEventListener('click',e=>{if(e.target.id==='reset'){flex={...LUKE};flexUI();render()}});
+$('dl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download=`pork_demand_index_${R.u}_${R.f}_${R.by}_${ym('s')}_${ym('e')}${outl?'_no_outliers':''}.csv`;document.body.appendChild(a);a.click();a.remove()});
+$('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(csv());b.textContent='Copied'}catch(err){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy CSV',1500)});
+
+document.addEventListener('DOMContentLoaded',()=>{if(window.renderMathInElement)renderMathInElement($('mdesc'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})});
+
+fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+ D=d;D.daily=D.daily||[];if(want.src&&D.sources[want.src])$('src').value=want.src;
+ for(const o of[...$('src').options])if(!D.sources[o.value])o.remove();
+ if(!D.sources[$('src').value])$('src').value='comprehensive';
+ baseOptions();dateOptions();flexUI();btnState();freqState();unitState();render();
+ $('built').textContent=`Data pulled ${D.built}: `+Object.keys(D.sources).map(k=>`${({comprehensive:'comprehensive',negotiated:'negotiated',daily_pm:'daily afternoon'})[k]||k} through ${D.sources[k].at(-1)[0]}`).join(', ')+'.';
+}).catch(e=>{$('src-line').textContent='Could not load data.json: '+e.message});
+}
+</script>
+</body>
+</html>

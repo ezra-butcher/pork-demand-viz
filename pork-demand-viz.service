@@ -1,0 +1,24 @@
+[Unit]
+Description=USDA Wholesale Pork Demand Index (static page)
+After=network.target
+
+[Service]
+User=user
+Restart=always
+RestartSec=5
+ExecStartPre=-/usr/bin/docker stop pork-demand-viz
+ExecStartPre=-/usr/bin/docker rm pork-demand-viz
+# No --env-file: nothing here needs a key. data/ is mounted read-only; the daily
+# refresh (refresh_data.sh) writes data.json from a separate container, and the
+# server reads it per request, so no restart is needed after a refresh.
+# URL_PREFIX: all dashboards share one Funnel port, each mounted at its own
+# sub-path (see OPERATIONS.md "Tailscale Funnel")
+ExecStart=/usr/bin/docker run --rm --pull=never --name pork-demand-viz \
+    -v /home/user/pork-demand-viz/data:/app/data:ro \
+    -p 127.0.0.1:8054:8054 \
+    -e URL_PREFIX=/pork-demand/ \
+    localhost/pork-demand-viz:latest
+ExecStop=/usr/bin/docker stop pork-demand-viz
+
+[Install]
+WantedBy=multi-user.target

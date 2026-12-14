@@ -1,0 +1,125 @@
+# USDA Wholesale Pork Demand Index
+
+An interactive page that tracks wholesale demand for pork primals (belly, ham, loin and
+other pork) from USDA's mandatory price reports. It applies the quantity-based demand
+index of McKendree et al. (2020) to the inverse demand flexibilities estimated by
+Luke, Tonsor & Brown (2024).
+
+A static page (Plotly + KaTeX) with a small Python data build and no Python dependencies.
+
+> This is an independent project built on publicly available data. It is not
+> affiliated with or endorsed by the U.S. Department of Agriculture.
+
+![Pork demand index screenshot: monthly composite and primal indexes, 2022 = 100](docs/screenshot.png)
+
+## Credits
+
+Claude Opus 5.5 was used in the development of this tool.
+
+## Data Sources
+
+USDA AMS Livestock Mandatory Reporting
+([LMR datamart](https://mpr.datamart.ams.usda.gov/), no API key needed), FOB plant:
+
+| Source in the page | Report | Datamart slug | History | Primal values | Primal pounds |
+|---|---|---|---|---|---|
+| Comprehensive sales | LM_PK680, weekly | 2680 | May 2019 – | published | published |
+| Negotiated sales | LM_PK610, weekly | 2500 | Sep 2013 – | published | published |
+| Daily negotiated, afternoon | LM_PK602, daily | 2498 | Jan 2013 – | published | summed from cut detail |
+
+The daily report publishes no pounds by primal, so a day's primal volume is the sum of
+`total_pounds` over the cuts in that primal's section (Loin, Butt, Picnic, Ham, Belly,
+Sparerib Cuts). Over a week this comes to about 95% of the weekly report's primal volume.
+Days with no trades for some primal are dropped.
+
+Not included:
+- **LM_PK601** (daily, morning) is not on the datamart or the MyMarketNews API; it is a
+  partial-day snapshot of the trades LM_PK602 covers.
+- **Formula, forward and export sales** (LM_PK620, LM_PK630, LM_PK640) report pounds by
+  primal and prices by cut, but no primal values. Their pounds are part of the
+  comprehensive report.
+
+USDA publishes no monthly or annual pork primal reports. Weekly, monthly, quarterly
+and annual values are built from the weekly or daily reports: prices are
+volume-weighted averages, quantities are period means.
+
+Deflation and per-capita adjustments use FRED `CPIAUCSL` (CPI-U) and `POPTHM`
+(U.S. resident population).
+
+## Method
+
+For primal *i* in period *t*, with base period *b*:
+
+```
+I_it = Q_it / { Q_ib + Q_ib · [(P_it − P_ib) / P_ib] · η_i } × 100,   η_i = 1 / f_i
+```
+
+where *P* is the primal value, *Q* the quantity and *f* the own-quantity inverse demand
+flexibility (Luke et al. 2024, Table 3: belly −0.881, ham −0.966, loin −1.023, other pork
+−0.923). By Houck (1965), 1/f is the least elastic own-price response consistent with
+the flexibility. The page also offers a constant-elasticity form and a price-based form,
+and a composite weighted by base-year expenditure shares. The Notes section of the page
+gives the equations, caveats and references in full.
+
+## Page Controls
+
+- **Data source** and **Frequency** (Daily for the daily source; Weekly, Monthly,
+  Quarterly, Annual)
+- **Unit**: index level, or change and % change from the previous period, a month
+  earlier (MoM) or a year earlier (YoY)
+- **Base year** and **Base comparison** (same period of the base year, or the base-year
+  average)
+- **Start / End date**, **Remove outliers (>3σ)**
+- **Index formula**, **Deflate by CPI**, **Per capita**
+- **Own-quantity flexibilities**, editable, with **Reset**
+- Color palette, CSV download and copy
+
+The page keeps its settings in the browser's local storage, not the URL, so it works
+inside a Google Sites embed.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The page: all computation runs in the browser |
+| `build_data.py` | Fetches the USDA and FRED data and writes `data/data.json` (stdlib only; uses `curl`) |
+| `serve.py` | Serves `index.html` and `data/data.json` only, optionally under a URL prefix |
+| `refresh_data.sh` | Daily cron job: rebuild, check, and atomically replace `data/data.json` |
+| `Dockerfile`, `pork-demand-viz.service` | Container image and systemd unit |
+
+## Usage
+
+```bash
+python3 build_data.py        # writes data/data.json (a few minutes)
+python3 serve.py             # http://127.0.0.1:8054/
+```
+
+`serve.py` reads `PORT`, `BIND`, `URL_PREFIX` and `DATA_DIR` from the environment.
+`data.json` is read on every request, so a refresh needs no restart.
+
+## Deployment
+
+Same pattern as the other dashboards: a Podman image run by a systemd unit, bound to
+`127.0.0.1:8054` and published at a sub-path (`/pork-demand/`) of a shared Tailscale
+Funnel port. `refresh_data.sh` runs daily from cron, logs to `~/logs`, holds a lock,
+keeps the old file if the new one fails its checks, and needs no service restart.
+
+## Requirements
+
+Python 3.9+ and `curl`. The container image uses Python 3.12.
+
+## References
+
+- Bekkerman, A., Brester, G.W. & Tonsor, G.T. (2019). An alternative approach to
+  measuring demand changes in meat markets. *Food Policy* 83: 217–226.
+- Houck, J.P. (1965). The relationship of direct price flexibilities to direct price
+  elasticities. *Journal of Farm Economics* 47(3): 789–792.
+- Luke, J.R., Tonsor, G.T. & Brown, D.S. (2024). Wholesale pork demand: Understanding
+  primal-level heterogeneity. *Journal of Commodity Markets* 34: 100402.
+- McKendree, M.G.S., Tonsor, G.T., Schroeder, T.C. & Hendricks, N.P. (2020). Impacts of
+  retail and export demand on United States cattle producers. *American Journal of
+  Agricultural Economics* 102(3): 866–883.
+
+## License
+
+MIT
