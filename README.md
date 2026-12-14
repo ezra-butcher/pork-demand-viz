@@ -48,7 +48,7 @@ Deflation and per-capita adjustments use FRED `CPIAUCSL` (CPI-U) and `POPTHM`
 For primal $i$ in period $t$, with base period $b$:
 
 $$
-I_{it} = \frac{Q_{it}}{Q_{ib} + Q_{ib} \times \left(\frac{P_{it} − P_{ib}}{P_{ib}}\right) \times η_i } \times 100
+I_{it} = \frac{Q_{it}}{Q_{ib} + \left[Q_{ib} \times \left(\frac{P_{it} − P_{ib}}{P_{ib}}\right) \times η_i \right]} \times 100
 $$
 
 where $P$ is the primal value, $Q$ is the quantity and $\eta = \frac{1}{f}$ is the elasticity implied by the own-quantity inverse demand
