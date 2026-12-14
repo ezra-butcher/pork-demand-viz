@@ -1,11 +1,8 @@
 # USDA Wholesale Pork Demand Index
 
-An interactive page that tracks wholesale demand for pork primals (belly, ham, loin and
-other pork) from USDA's mandatory price reports. It applies the quantity-based demand
-index of McKendree et al. (2020) to the inverse demand flexibilities estimated by
-Luke, Tonsor & Brown (2024).
-
-A static page (Plotly + KaTeX) with a small Python data build and no Python dependencies.
+An interactive page that tracks wholesale pork demand for at the primal level (belly, ham, loin and
+other pork) using data from USDA's mandatory price reports. It applies a quantity-based demand
+index (Bekkerman et al., 2019; McKendree et al., 2020; Butcher & Schulz, 2025) calculated with inverse demand flexibilities (Luke et al., 2024).
 
 > This is an independent project built on publicly available data. It is not
 > affiliated with or endorsed by the U.S. Department of Agriculture.
@@ -48,15 +45,15 @@ Deflation and per-capita adjustments use FRED `CPIAUCSL` (CPI-U) and `POPTHM`
 
 ## Method
 
-For primal *i* in period *t*, with base period *b*:
+For primal $i$ in period $t$, with base period $b$:
 
-```
-I_it = Q_it / { Q_ib + Q_ib · [(P_it − P_ib) / P_ib] · η_i } × 100,   η_i = 1 / f_i
-```
+$$
+I_{it} = \frac{Q_{it}}{Q_{ib} + Q_{ib} \times \left[\frac{(P_{it} − P_{ib})}{P_{ib}}\right] \times η_i } \times 100
+$$
 
-where *P* is the primal value, *Q* the quantity and *f* the own-quantity inverse demand
+where $P$ is the primal value, $Q$, is the quantity and $\eta = \frac{1}{f}$ is the elasticity inferred from the own-quantity inverse demand
 flexibility (Luke et al. 2024, Table 3: belly −0.881, ham −0.966, loin −1.023, other pork
-−0.923). By Houck (1965), 1/f is the least elastic own-price response consistent with
+−0.923). By Houck (1965), $\eta = \frac{1}{f}$ is the least elastic own-price response consistent with
 the flexibility. The page also offers a constant-elasticity form and a price-based form,
 and a composite weighted by base-year expenditure shares. The Notes section of the page
 gives the equations, caveats and references in full.
@@ -112,6 +109,7 @@ Python 3.9+ and `curl`. The container image uses Python 3.12.
 
 - Bekkerman, A., Brester, G.W. & Tonsor, G.T. (2019). An alternative approach to
   measuring demand changes in meat markets. *Food Policy* 83: 217–226.
+- Butcher, E., & Schulz, L.L. (2025). Production dynamics and disruption responses in the pork supply chain: A structural model of hog and pig markets. *Journal of Agricultural and Applied Economics* 57(4): 633-655.
 - Houck, J.P. (1965). The relationship of direct price flexibilities to direct price
   elasticities. *Journal of Farm Economics* 47(3): 789–792.
 - Luke, J.R., Tonsor, G.T. & Brown, D.S. (2024). Wholesale pork demand: Understanding
