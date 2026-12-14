@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// Behind Tailscale Funnel, /pork-demand is served without a redirect to /pork-demand/,
+// so relative URLs (data.json) would resolve one level up. Add the slash first.
+if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash);
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wholesale pork demand index</title>
