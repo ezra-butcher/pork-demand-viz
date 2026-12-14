@@ -51,7 +51,7 @@ $$
 I_{it} = \frac{Q_{it}}{Q_{ib} + Q_{ib} \times \left[\frac{(P_{it} − P_{ib})}{P_{ib}}\right] \times η_i } \times 100
 $$
 
-where $P$ is the primal value, $Q$, is the quantity and $\eta = \frac{1}{f}$ is the elasticity inferred from the own-quantity inverse demand
+where $P$ is the primal value, $Q$ is the quantity and $\eta = \frac{1}{f}$ is the elasticity inferred from the own-quantity inverse demand
 flexibility (Luke et al. 2024, Table 3: belly −0.881, ham −0.966, loin −1.023, other pork
 −0.923). By Houck (1965), $\eta = \frac{1}{f}$ is the least elastic own-price response consistent with
 the flexibility. The page also offers a constant-elasticity form and a price-based form,
