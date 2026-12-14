@@ -58,22 +58,6 @@ the flexibility. The page also offers a constant-elasticity form and a price-bas
 and a composite weighted by base-year expenditure shares. The Notes section of the page
 gives the equations, caveats and references in full.
 
-## Page Controls
-
-- **Data source** and **Frequency** (Daily for the daily source; Weekly, Monthly,
-  Quarterly, Annual)
-- **Unit**: index level, or change and % change from the previous period, a month
-  earlier (MoM) or a year earlier (YoY)
-- **Base year** and **Base comparison** (same period of the base year, or the base-year
-  average)
-- **Start / End date**, **Remove outliers (>3σ)**
-- **Index formula**, **Deflate by CPI**, **Per capita**
-- **Own-quantity flexibilities**, editable, with **Reset**
-- Color palette, CSV download and copy
-
-The page keeps its settings in the browser's local storage, not the URL, so it works
-inside a Google Sites embed.
-
 ## Files
 
 | File | Purpose |
@@ -94,12 +78,66 @@ python3 serve.py             # http://127.0.0.1:8054/
 `serve.py` reads `PORT`, `BIND`, `URL_PREFIX` and `DATA_DIR` from the environment.
 `data.json` is read on every request, so a refresh needs no restart.
 
-## Deployment
+## Deployment (Docker + systemd + Tailscale)
 
-Same pattern as the other dashboards: a Podman image run by a systemd unit, bound to
-`127.0.0.1:8054` and published at a sub-path (`/pork-demand/`) of a shared Tailscale
-Funnel port. `refresh_data.sh` runs daily from cron, logs to `~/logs`, holds a lock,
-keeps the old file if the new one fails its checks, and needs no service restart.
+The included `Dockerfile` and `pork-demand-viz.service` are set up for self-hosting on a
+home server with public access via [Tailscale Funnel](https://tailscale.com/kb/1223/funnel).
+
+### Build and run with Docker
+
+```bash
+docker build -t pork-demand-viz .
+
+# One-time: fetch data into ./data (a few minutes; no API key needed)
+mkdir -p data
+docker run --rm -v "$(pwd)/data:/app/data" pork-demand-viz python build_data.py
+
+# Run the page: serves index.html and data/data.json, read-only
+docker run -d \
+  --name pork-demand-viz \
+  -p 127.0.0.1:8054:8054 \
+  -v "$(pwd)/data:/app/data:ro" \
+  pork-demand-viz
+```
+
+To serve under a sub-path (for example several dashboards sharing one Funnel port),
+add `-e URL_PREFIX=/pork-demand/` and point the Funnel mount at
+`http://127.0.0.1:8054/pork-demand/`.
+
+> **Podman users:** local images are fully qualified — reference the image as
+> `localhost/pork-demand-viz:latest` and pass `--pull=never`.
+
+### systemd service
+
+The unit file hardcodes the repo path (`/home/user/pork-demand-viz`)
+and `User=user` — edit both to match your machine, then:
+
+```bash
+sudo cp pork-demand-viz.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pork-demand-viz
+```
+
+### Data refresh
+
+LM_PK602 is published every trading day and the weekly reports once a week, so a cron
+job runs daily:
+
+```bash
+# Example crontab entry — 5:30am every day
+30 5 * * * /path/to/pork-demand-viz/refresh_data.sh
+```
+
+Each run re-fetches the full history (a few minutes) and replaces `data/data.json`
+only if the new file passes basic checks (every source present, no fewer rows than
+before); otherwise the old file stays. `serve.py` reads `data.json` on every request,
+so no service restart, and no sudo, is needed. Output is logged to `~/logs/`.
+
+### Embedding in Google Sites
+
+1. Expose the page publicly via Tailscale Funnel
+2. In Google Sites: **Insert → Embed → By URL** → paste the Funnel URL
+3. All filter state is kept in the browser's local storage (not URL query params), which is required for Google Sites embedding
 
 ## Requirements
 
