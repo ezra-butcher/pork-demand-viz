@@ -1,6 +1,6 @@
 # USDA Wholesale Pork Demand Index
 
-An interactive page that tracks wholesale pork demand for at the primal level (belly, ham, loin and
+An interactive page that tracks wholesale pork demand at the primal level (belly, ham, loin and
 other pork) using data from USDA's mandatory price reports. It applies a quantity-based demand
 index (Bekkerman et al., 2019; McKendree et al., 2020; Butcher & Schulz, 2025) calculated with inverse demand flexibilities (Luke et al., 2024).
 
@@ -48,12 +48,12 @@ Deflation and per-capita adjustments use FRED `CPIAUCSL` (CPI-U) and `POPTHM`
 For primal $i$ in period $t$, with base period $b$:
 
 $$
-I_{it} = \frac{Q_{it}}{Q_{ib} + Q_{ib} \times \left[\frac{(P_{it} − P_{ib})}{P_{ib}}\right] \times η_i } \times 100
+I_{it} = \frac{Q_{it}}{Q_{ib} + Q_{ib} \times \left(\frac{P_{it} − P_{ib}}{P_{ib}}\right) \times η_i } \times 100
 $$
 
-where $P$ is the primal value, $Q$ is the quantity and $\eta = \frac{1}{f}$ is the elasticity inferred from the own-quantity inverse demand
+where $P$ is the primal value, $Q$ is the quantity and $\eta = \frac{1}{f}$ is the elasticity implied by the own-quantity inverse demand
 flexibility (Luke et al. 2024, Table 3: belly −0.881, ham −0.966, loin −1.023, other pork
-−0.923). By Houck (1965), $\eta = \frac{1}{f}$ is the least elastic own-price response consistent with
+−0.923). By Houck (1965), the implied elasticity $\eta = \frac{1}{f}$ is the least elastic own-price response consistent with
 the flexibility. The page also offers a constant-elasticity form and a price-based form,
 and a composite weighted by base-year expenditure shares. The Notes section of the page
 gives the equations, caveats and references in full.
