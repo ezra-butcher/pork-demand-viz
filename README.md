@@ -54,9 +54,11 @@ $$
 where $P$ is the primal value, $Q$ is the quantity and $\eta = \frac{1}{f}$ is the elasticity implied by the own-quantity inverse demand
 flexibility (Luke et al. 2024, Table 3: belly −0.881, ham −0.966, loin −1.023, other pork
 −0.923). By Houck (1965), the implied elasticity $\eta = \frac{1}{f}$ is the least elastic own-price response consistent with
-the flexibility. The page also offers a constant-elasticity form and a price-based form,
+the flexibility. The page also offers a constant-elasticity form, also quantity-based and not from
+either paper, which is more consistent over long horizons because a different base
+year only rescales each primal's index,
 and a composite weighted by base-year expenditure shares. The Notes section of the page
-gives the equations, caveats and references in full.
+gives the equations, data notes and references in full.
 
 ## Files
 
