@@ -81,8 +81,8 @@ footer a{color:#888}
 <p class="src" id="src-line">Source: USDA AMS Livestock Mandatory Reporting, weekly and daily pork cutout primal values and volumes; flexibilities from Luke, Tonsor &amp; Brown (2024). Independent project, not affiliated with or endorsed by USDA.</p>
 
 <div class="card">
-  <button class="toggle" id="ftog" aria-expanded="true">▼ Filters</button>
-  <div class="panel" id="fpanel">
+  <button class="toggle" id="ftog" aria-expanded="false">▶ Filters</button>
+  <div class="panel" id="fpanel" hidden>
     <div><span class="lbl">Data source</span>
       <select id="src" style="width:280px">
         <option value="daily_pm">Daily negotiated, afternoon, LM_PK602 (2013–)</option>
@@ -108,11 +108,6 @@ footer a{color:#888}
         <label><input type="radio" name="unit" value="pyoy">YoY %Δ</label>
       </div></div>
     <div><span class="lbl">Base year</span><select id="base" style="width:80px"></select></div>
-    <div><span class="lbl">Base comparison</span>
-      <select id="btype" style="width:210px">
-        <option value="season">Same period of base year</option>
-        <option value="fixed">Base-year average</option>
-      </select></div>
     <div style="flex:1 1 300px;max-width:480px"><span class="lbl">Dates <span id="dlab" style="font-weight:400;color:#666"></span></span>
       <div class="dual"><div class="trk"></div><div class="sel" id="dsel"></div>
         <input type="range" id="ds0" min="0" max="0" value="0" aria-label="Start month">
@@ -120,7 +115,7 @@ footer a{color:#888}
     <div><span class="lbl">Rolling average</span>
       <div class="btns" style="align-items:center;font-size:12px;color:#444"><input type="number" id="roll" min="1" max="520" step="1" value="1" style="width:64px" aria-describedby="rollu"><span id="rollu">periods (1 = off)</span></div></div>
     <div><span class="lbl">Outliers</span>
-      <div class="btns"><button class="b" id="outl" aria-pressed="false">Remove outliers (&gt;3σ)</button></div></div>
+      <div class="btns"><button class="b on" id="outl" aria-pressed="true" title="Hides values more than 3.5 median absolute deviations from the series median in the selected date range">Remove outliers (median ± 3.5 MAD)</button></div></div>
     <div><span class="lbl">Index formula</span>
       <select id="meth" style="width:240px">
         <option value="lin">Quantity-based, linear</option>
@@ -155,7 +150,7 @@ footer a{color:#888}
         <li>Below 100, demand shifted in</li>
       </ul>
       <p>The thick line is the composite of the three primals and "other pork."</p>
-      <p>"Same period of base year" compares each week, month or quarter with the same period of the base year, which removes most belly and ham seasonality. "Base-year average" uses one base point for the whole series, as McKendree et al. do, so seasonal swings remain. The formulas are in Notes at the bottom of the page.</p>
+      <p>Every period is compared with the base-year average: the base year's volume-weighted average price and average quantity, a single base point as in McKendree et al. Seasonal swings therefore remain in the index; use the YoY units to compare each period with the same period a year earlier. The formulas are in Notes at the bottom of the page.</p>
     </div>
   </div>
 </div>
@@ -183,7 +178,7 @@ footer a{color:#888}
       \[ Q^{e}_{i,t} = Q_{i,b}\left(\frac{P_{i,t}}{P_{i,b}}\right)^{\eta_i} \]
       <p>This is an alternative offered by this tool. It is more consistent over long time horizons because it reduces dependence on the base year. The index can be written as:</p>
       \[ I_{i,t} = 100 \times \dfrac{Q_{i,t}\,P_{i,t}^{-\eta_i}}{Q_{i,b}\,P_{i,b}^{-\eta_i}} \]
-      <p>So with the "base-year average" comparison, choosing a different base year rescales each primal's index by a constant and leaves its movements between any two periods unchanged. With "same period of base year," each season is rescaled by its own constant. The linear form's expected quantity is anchored to the base-period price, so its movements change with the base year and it degrades as prices drift far from base. The two forms agree for small price changes. The composite still depends on the base through its expenditure weights.</p>
+      <p>So choosing a different base year rescales each primal's index by a constant and leaves its movements between any two periods unchanged. The linear form's expected quantity is anchored to the base-period price, so its movements change with the base year and it degrades as prices drift far from base. The two forms agree for small price changes. The composite still depends on the base through its expenditure weights.</p>
       <p><b>Composite</b>, weighted by base-year expenditure shares. This is a summary built for this tool, not an estimate from either paper:</p>
       \[ I^{C}_{t} = \sum_{i} w_i\, I_{i,t}, \qquad w_i = \frac{P_{i,b}\,Q_{i,b}}{\sum_j P_{j,b}\,Q_{j,b}} \]
       <h4>Data</h4>
@@ -192,14 +187,16 @@ footer a{color:#888}
         <li><b>Prices (\(P\)):</b> weighted-average primal values ($/cwt) from the selected report. Optionally deflated by CPI-U (FRED CPIAUCSL) to base-year dollars.</li>
         <li><b>Quantities (\(Q\)):</b> pounds of each primal sold in the same report. The daily reports publish no primal volumes, so a day's volume is the sum of pounds over the cuts in that primal's section; over a week this is about 95% of the weekly report's primal volume. Days with no trades for some primal are dropped. Pounds are divided by U.S. resident population (FRED POPTHM) when per capita is on. \(Q\) is averaged within each period (per week, or per trading day for daily sources), so values compare across frequencies.</li>
         <li><b>Other pork</b> = butt + picnic + rib, the grouping Luke et al. estimate: pounds summed, price volume-weighted.</li>
-        <li><b>Aggregation:</b> there are no USDA monthly or annual primal reports, so weekly, monthly, quarterly and annual values are built from the weekly or daily reports: prices are volume-weighted averages, quantities are period means. Daily data is grouped into weeks ending Friday. With daily data and "Same period of base year", each day is compared with the same week of the base year.</li>
+        <li><b>Aggregation:</b> there are no USDA monthly or annual primal reports, so weekly, monthly, quarterly and annual values are built from the weekly or daily reports: prices are volume-weighted averages, quantities are period means. Daily data is grouped into weeks ending Friday.</li>
         <li><b>Rolling average:</b> a trailing mean of the index over the chosen number of periods at the selected frequency (trading days for daily data), taken before any change unit is computed. The first periods of the series, which lack a full window, have no value.</li>
+        <li><b>Outliers:</b> on by default. Within the selected date range, a value is hidden when it is more than 3.5 scaled median absolute deviations from its series median, \(|x - \tilde{x}| > 3.5 \times 1.4826 \times \mathrm{MAD}\) (the modified z-score rule of Iglewicz &amp; Hoaglin, 1993). The median and MAD are not inflated by the extreme values being screened, unlike the mean and standard deviation; these are mostly days when the linear expected quantity is near or below zero.</li>
       </ul>
       <h4>References</h4>
       <ul>
         <li>Bekkerman, A., Brester, G.W., Tonsor, G.T. (2019). An alternative approach to measuring demand changes in meat markets. <i>Food Policy</i> 83, 217–226.</li>
         <li>Butcher, E., Schulz, L.L. (2025). Production dynamics and disruption responses in the pork supply chain: A structural model of hog and pig markets. <i>Journal of Agricultural and Applied Economics</i> 57(4), 633–655.</li>
         <li>Houck, J.P. (1965). The relationship of direct price flexibilities to direct price elasticities. <i>Journal of Farm Economics</i> 47(3), 789–792.</li>
+        <li>Iglewicz, B., Hoaglin, D.C. (1993). <i>How to Detect and Handle Outliers</i>. ASQC Quality Press, Milwaukee.</li>
         <li>Luke, J.R., Tonsor, G.T., Brown, D.S. (2024). Wholesale pork demand: Understanding primal-level heterogeneity. <i>Journal of Commodity Markets</i> 34, 100402.</li>
         <li>McKendree, M.G.S., Tonsor, G.T., Schroeder, T.C., Hendricks, N.P. (2020). Impacts of retail and export demand on United States cattle producers. <i>American Journal of Agricultural Economics</i> 102(3), 866–883.</li>
         <li>USDA AMS Livestock Mandatory Reporting datamart, reports 2680 (LM_PK680), 2500 (LM_PK610) and 2498 (LM_PK602).</li>
@@ -225,14 +222,14 @@ const G=[{k:'comp',n:'Composite'},{k:'belly',n:'Belly'},{k:'ham',n:'Ham'},{k:'lo
 const PG=G.slice(1);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let D=null,R=null,flex={...LUKE},pal='default',defl=true,pc=true,outl=false,want={},MONTHS=[];
+let D=null,R=null,flex={...LUKE},pal='default',defl=true,pc=true,outl=true,want={},MONTHS=[];
 const freq=()=>document.querySelector('input[name=freq]:checked').value;
 const isDaily=()=>!!D&&D.daily.includes($('src').value);
 const unit=()=>document.querySelector('input[name=unit]:checked').value;
 const UNIT={lvl:{n:'Index',ax:null},d:{n:'Period Δ',ax:'pts'},pd:{n:'Period %Δ',ax:'%'},mom:{n:'MoM Δ',ax:'pts'},pmom:{n:'MoM %Δ',ax:'%'},yoy:{n:'YoY Δ',ax:'pts'},pyoy:{n:'YoY %Δ',ax:'%'}};
-try{const s=JSON.parse(localStorage.getItem('pdi-state-v2')||'null');if(s){want=s;if(s.flex)flex={...LUKE,...s.flex};if(s.pal&&PAL[s.pal])pal=s.pal;if(s.defl!=null)defl=s.defl;if(s.pc!=null)pc=s.pc;if(s.outl!=null)outl=s.outl;if(s.roll)$('roll').value=s.roll;
- for(const k of['btype','meth'])if(s[k]&&[...$(k).options].some(o=>o.value===s[k]))$(k).value=s[k];for(const k of['freq','unit'])if(s[k]){const r=document.querySelector(`input[name=${k}][value="${s[k]}"]`);if(r)r.checked=true}}}catch(e){}
-function save(){try{localStorage.setItem('pdi-state-v2',JSON.stringify({src:$('src').value,freq:freq(),unit:unit(),base:$('base').value,btype:$('btype').value,meth:$('meth').value,defl,pc,outl,roll:rollN(),flex,pal,start:ym('s'),end:ym('e')}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('pdi-state-v3')||'null');if(s){want=s;if(s.flex)flex={...LUKE,...s.flex};if(s.pal&&PAL[s.pal])pal=s.pal;if(s.defl!=null)defl=s.defl;if(s.pc!=null)pc=s.pc;if(s.outl!=null)outl=s.outl;if(s.roll)$('roll').value=s.roll;
+ for(const k of['meth'])if(s[k]&&[...$(k).options].some(o=>o.value===s[k]))$(k).value=s[k];for(const k of['freq','unit'])if(s[k]){const r=document.querySelector(`input[name=${k}][value="${s[k]}"]`);if(r)r.checked=true}}}catch(e){}
+function save(){try{localStorage.setItem('pdi-state-v3',JSON.stringify({src:$('src').value,freq:freq(),unit:unit(),base:$('base').value,meth:$('meth').value,defl,pc,outl,roll:rollN(),flex,pal,start:ym('s'),end:ym('e')}))}catch(e){}}
 const rollN=()=>{const n=Math.round(+$('roll').value);return isFinite(n)&&n>1?Math.min(n,520):1};
 const color=k=>PAL[pal][G.findIndex(g=>g.k===k)];
 
@@ -257,15 +254,14 @@ function weekly(){
 function agg(ws){const o={P:{},Q:{},n:ws.length};for(const g of PG.map(x=>x.k)){let pv=0,l=0,q=0;for(const w of ws){pv+=w.P[g]*w.lb[g];l+=w.lb[g];q+=w.Q[g]}o.P[g]=pv/l;o.Q[g]=q/ws.length}return o}
 
 function compute(){
- const W=weekly(),f=freq(),by=+$('base').value,bt=$('btype').value,meth=$('meth').value;
+ const W=weekly(),f=freq(),by=+$('base').value,meth=$('meth').value;
  const dly=isDaily(),pkey=w=>f==='D'?w.ds:f==='W'?(dly?w.we:w.ds):f==='M'?w.M:f==='Q'?w.Qt:String(w.y);
  const skey=w=>f==='W'||f==='D'?'w'+w.wk:f==='M'?'m'+w.m:f==='Q'?'q'+w.q:'a';
  const groups=new Map();for(const w of W){const k=pkey(w);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(w)}
- const baseW=W.filter(w=>w.y===by),bAll=agg(baseW),bS={};
- if(bt==='season'){const sm=new Map();for(const w of baseW){const k=skey(w);if(!sm.has(k))sm.set(k,[]);sm.get(k).push(w)}for(const[k,v]of sm)bS[k]=agg(v)}
+ const baseW=W.filter(w=>w.y===by),bAll=agg(baseW);
  let tot=0;const wt={};for(const g of PG){wt[g.k]=bAll.P[g.k]*bAll.Q[g.k];tot+=wt[g.k]}for(const g in wt)wt[g]/=tot;
  const rows=[...groups].map(([k,ws])=>{
-  const a=agg(ws),b=(bt==='season'&&bS[skey(ws[0])])||bAll,I={};
+  const a=agg(ws),b=bAll,I={};
   const np=[];
   for(const g of PG.map(x=>x.k)){
    const fl=flex[g],eta=1/fl,pr=a.P[g]/b.P[g],qr=a.Q[g]/b.Q[g];let v=null;
@@ -276,7 +272,7 @@ function compute(){
   I.comp=PG.every(g=>I[g.k]!=null)?PG.reduce((s,g)=>s+wt[g.k]*I[g.k],0):null;
   return {k,np,x:f==='D'?ws[0].ds:f==='W'?(dly?ws[0].we:ws[0].ds):ws[0].ds.slice(0,8)+'01',y:ws[0].y,n:ws.length,a,I,s:skey(ws[0])};
  });
- return {rows,wt,f,by,bt,meth};
+ return {rows,wt,f,by,meth};
 }
 
 const fmt=v=>v==null||!isFinite(v)?'–':v.toFixed(1);
@@ -320,13 +316,16 @@ function transform(rows,f,u){
  return out;
 }
 const ym=p=>MONTHS[+$(p==='s'?'ds0':'ds1').value];
-// Date range, then per-series 3σ mask over the visible range (as cold-storage-viz's remove_outliers)
+// Date range, then a per-series robust outlier mask over the visible range: values more than 3.5
+// scaled median absolute deviations from the median (modified z-score > 3.5; Iglewicz & Hoaglin 1993).
+// Median and MAD, unlike mean and SD, are not inflated by the extreme values being screened.
 function view(){
  const a=ym('s'),b=ym('e'),rows=R.rows.filter(r=>r.x.slice(0,7)>=a&&r.x.slice(0,7)<=b).map(r=>({...r,I:{...r.I}}));
  let hidden=0;const undef=rows.reduce((s,r)=>s+r.np.length,0);
  if(outl)for(const g of G){const v=rows.map(r=>r.I[g.k]).filter(x=>x!=null);if(v.length<3)continue;
-  const m=v.reduce((s,x)=>s+x,0)/v.length,sd=Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/(v.length-1));
-  for(const r of rows)if(r.I[g.k]!=null&&Math.abs(r.I[g.k]-m)>3*sd){r.I[g.k]=null;hidden++}}
+  const med=a=>{const o=[...a].sort((p,q)=>p-q),n=o.length;return n%2?o[(n-1)/2]:(o[n/2-1]+o[n/2])/2};
+  const m=med(v),mad=1.4826*med(v.map(x=>Math.abs(x-m)));if(!(mad>0))continue;
+  for(const r of rows)if(r.I[g.k]!=null&&Math.abs(r.I[g.k]-m)>3.5*mad){r.I[g.k]=null;hidden++}}
  return {rows,hidden,undef};
 }
 function render(){
@@ -339,8 +338,8 @@ function render(){
  $('stitle').textContent=`Latest period: ${lab(last)}${part}${ago?`, compared with ${lab(ago)}`:''}`;
  const un=(R.u==='lvl'?'':` — ${UNIT[R.u].n}${UNIT[R.u].ax==='pts'?' (index points)':''}`)+(R.n>1?`, ${R.n}-${per[R.f]} rolling average`:'');
  $('ttitle').textContent=`Latest periods${un}`;
- $('ctitle').textContent=`Pork demand index${un} — ${methName[R.meth]}, ${R.by} = 100${R.bt==='season'?` (each ${per[R.f]} vs the same ${R.f==='D'?'week':per[R.f]} of ${R.by})`:''}`;
- const oh=outl?`${V.hidden} outlier value${V.hidden===1?'':'s'} (more than 3σ from the series mean in this date range) hidden. `:'';
+ $('ctitle').textContent=`Pork demand index${un} — ${methName[R.meth]}, ${R.by} average = 100`;
+ const oh=outl?`${V.hidden} outlier value${V.hidden===1?'':'s'} (more than 3.5 median absolute deviations from the series median in this date range) hidden. `:'';
  const bn=V.undef;
  $('note').innerHTML=(bn?`<span class="warn">${bn} primal-period value${bn>1?'s have':' has'} a zero or negative expected quantity, so the index there is negative or extreme. The linear form breaks down when a series moves far from base; the constant-elasticity formula avoids this.</span><br>`:'')+
   oh+`Composite weights (base-year expenditure shares): ${PG.map(g=>`${g.n} ${(R.wt[g.k]*100).toFixed(0)}%`).join(', ')}. ${defl?`Real prices in ${R.by} dollars.`:'Nominal prices (CPI deflation off).'}`;
@@ -363,7 +362,7 @@ function chart(){
   font:{family:'system-ui, sans-serif',size:12},
   legend:{orientation:'h',y:-0.16,font:{size:11}},
   xaxis:{showgrid:true,gridcolor:'#eee',hoverformat:hf},
-  yaxis:{showgrid:true,gridcolor:'#eee',title:{text:R.u==='lvl'?`Index (${R.by} = 100)`:UNIT[R.u].ax==='%'?`${UNIT[R.u].n} (%)`:`${UNIT[R.u].n} (index points)`},zeroline:false},
+  yaxis:{showgrid:true,gridcolor:'#eee',title:{text:R.u==='lvl'?`Index (${R.by} average = 100)`:UNIT[R.u].ax==='%'?`${UNIT[R.u].n} (%)`:`${UNIT[R.u].n} (index points)`},zeroline:false},
   shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:ref,y1:ref,line:{color:'#999',width:1,dash:'dash'}}]
  },{responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']});
 }
@@ -398,7 +397,7 @@ function btnState(){$('outl').classList.toggle('on',outl);$('outl').setAttribute
 
 $('ftog').addEventListener('click',()=>{const p=$('fpanel'),open=p.hidden;p.hidden=!open;$('ftog').textContent=(open?'▼':'▶')+' Filters';$('ftog').setAttribute('aria-expanded',open)});
 for(const b of document.querySelectorAll('.desc>button'))b.addEventListener('click',()=>{const t=$(b.dataset.t),open=t.hidden;t.hidden=!open;b.textContent=(open?'▼ ':'▶ ')+b.textContent.slice(2)});
-for(const id of['btype','meth','base'])$(id).addEventListener('change',render);
+for(const id of['meth','base'])$(id).addEventListener('change',render);
 for(const id of['ds0','ds1']){$(id).addEventListener('input',dateInput);$(id).addEventListener('change',render)}
 function freqState(){const dly=isDaily(),i=document.querySelector('input[name=freq][value=D]');i.disabled=!dly;i.parentElement.title=dly?'':'Needs a daily data source';
  if(!dly&&freq()==='D')document.querySelector('input[name=freq][value=W]').checked=true}
