@@ -126,7 +126,7 @@ footer a{color:#888}
         <button class="b on" data-p="default">Default</button><button class="b" data-p="colorblind">Colorblind</button><button class="b" data-p="monochrome">Monochrome</button>
       </div></div>
     <div><span class="lbl">Data</span>
-      <div class="btns"><button class="b" id="dl">Download CSV</button></div></div>
+      <div class="btns"><button class="b" id="dl">Download CSV</button><button class="b" id="reset" title="Restore every setting to its default">Reset</button></div></div>
     <div style="flex-basis:100%"><span class="lbl">Own-quantity flexibilities (f)</span>
       <div class="flexgrid" id="flex"></div></div>
   </div>
@@ -360,7 +360,7 @@ function csv(){
  return [hd.join(',')].concat(R.view.map(r=>[r.k,...G.map(g=>r.I[g.k]==null?'':r.I[g.k].toFixed(3)),...PG.map(g=>r.a.P[g.k].toFixed(4)),...PG.map(g=>r.a.Q[g.k].toPrecision(6))].join(','))).join('\n');
 }
 
-function flexUI(){$('flex').innerHTML=PG.map(g=>`<label><span class="lbl">${g.n}</span><input type="number" step="0.001" max="-0.01" id="f-${g.k}" value="${flex[g.k]}"><small>η = ${(1/flex[g.k]).toFixed(3)}${flex[g.k]===LUKE[g.k]?'':' · edited'}</small></label>`).join('')+`<button class="b" id="reset" style="margin-bottom:16px">Reset</button>`}
+function flexUI(){$('flex').innerHTML=PG.map(g=>`<label><span class="lbl">${g.n}</span><input type="number" step="0.001" max="-0.01" id="f-${g.k}" value="${flex[g.k]}"><small>η = ${(1/flex[g.k]).toFixed(3)}${flex[g.k]===LUKE[g.k]?'':' · edited'}</small></label>`).join('')}
 function baseOptions(){
  const rows=D.sources[$('src').value],cnt={};for(const r of rows){const y=r[0].slice(0,4);cnt[y]=(cnt[y]||0)+1}
  const ys=Object.keys(cnt).filter(y=>cnt[y]>=(D.daily.includes($('src').value)?240:48)).sort(),cur=want.base||$('base').value;want.base=null;
@@ -404,7 +404,9 @@ $('pc').addEventListener('click',()=>{pc=!pc;btnState();render()});
 $('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pal=b.dataset.p;btnState();render()});
 $('roll').addEventListener('change',()=>{$('roll').value=rollN();render()});
 $('flex').addEventListener('change',e=>{const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(isFinite(v)&&v<0)flex[k]=v;flexUI();render()});
-$('flex').addEventListener('click',e=>{if(e.target.id==='reset'){flex={...LUKE};flexUI();render()}});
+// Reset: forget saved settings and reload, so every control returns to its default; keep Filters open
+$('reset').addEventListener('click',()=>{try{localStorage.removeItem('pdi-state-v5');sessionStorage.setItem('pdi-open','1')}catch(e){}location.reload()});
+try{if(sessionStorage.getItem('pdi-open')){sessionStorage.removeItem('pdi-open');$('fpanel').hidden=false;$('ftog').textContent='▼ Filters';$('ftog').setAttribute('aria-expanded',true)}}catch(e){}
 $('dl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download=`pork_demand_index_${R.u}_${R.f}_${R.by}_${ym('s')}_${ym('e')}${R.n>1?'_roll'+R.n:''}.csv`;document.body.appendChild(a);a.click();a.remove()});
 
 document.addEventListener('DOMContentLoaded',()=>{if(window.renderMathInElement)renderMathInElement($('mdesc'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})});
